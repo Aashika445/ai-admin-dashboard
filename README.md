@@ -1,4 +1,4 @@
-# Atlas Admin Dashboard — AI Edition
+# AI Admin Dashboard — AI Edition
 
 The project has been upgraded with Groq API + LangGraph AI features. Follow **README-AI-UPGRADE.md** for setup, environment variables, endpoint testing, architecture and security notes.
 
