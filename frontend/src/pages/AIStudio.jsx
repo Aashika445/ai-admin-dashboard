@@ -76,7 +76,15 @@ export default function AIStudio() {
   }
 
   return <div className="space-y-6">
-    <div><div className="flex items-center gap-2 text-indigo-600"><Sparkles size={18}/><span className="text-sm font-semibold">GROQ + LANGGRAPH</span></div><h1 className="mt-1 text-2xl font-bold text-slate-900">AI Studio</h1><p className="mt-1 text-sm text-slate-500">Explore your dashboard data, generate reports and understand customer feedback.</p></div>
+  <div>
+  <h1 className="mt-1 text-2xl font-bold text-slate-900 flex items-center gap-2">
+    <Sparkles size={23} className="text-indigo-600" />
+    AI Studio
+  </h1>
+  <p className="mt-1 text-sm text-slate-500">
+    Explore your dashboard data, generate reports and understand customer feedback.
+  </p>
+</div>
     <div className="grid gap-5 xl:grid-cols-2">
       <Panel icon={Bot} title="AI Chat Assistant" subtitle="Ask questions about your users, orders, revenue and products.">
         <div className="max-h-80 space-y-3 overflow-y-auto rounded-xl bg-slate-50 p-3">
