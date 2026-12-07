@@ -1,5 +1,4 @@
-
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import {
   Bot, Send, Sparkles, Search, FileText, MessageSquareText,
   ThumbsUp, Loader2, BrainCircuit, TrendingUp, Users,
@@ -8,7 +7,6 @@ import {
 } from 'lucide-react'
 import api from '../services/api'
 
-// Reusable section header
 function SectionHeader({ icon: Icon, title, subtitle, color = 'indigo' }) {
   const colors = {
     indigo: 'bg-indigo-50 text-indigo-600',
@@ -17,7 +15,6 @@ function SectionHeader({ icon: Icon, title, subtitle, color = 'indigo' }) {
     emerald: 'bg-emerald-50 text-emerald-600',
     amber: 'bg-amber-50 text-amber-600'
   }
-
   return (
     <div className="mb-6 flex items-start gap-3">
       <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${colors[color]}`}>
@@ -31,7 +28,6 @@ function SectionHeader({ icon: Icon, title, subtitle, color = 'indigo' }) {
   )
 }
 
-// Reusable panel
 function Panel({ children, className = '' }) {
   return (
     <section className={`min-w-0 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-shadow hover:shadow-md sm:p-6 ${className}`}>
@@ -40,12 +36,10 @@ function Panel({ children, className = '' }) {
   )
 }
 
-// Reusable action button
 function ActionButton({ children, loading, disabled, onClick, type = 'button', variant = 'primary' }) {
   const styles = variant === 'primary'
     ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-200 hover:bg-indigo-700'
     : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-
   return (
     <button
       type={type}
@@ -59,37 +53,30 @@ function ActionButton({ children, loading, disabled, onClick, type = 'button', v
   )
 }
 
-// Format AI-generated Markdown without showing raw table syntax
 function FormattedText({ value }) {
   if (!value) return null
-
   const lines = String(value).split('\n')
   const elements = []
   let i = 0
 
   while (i < lines.length) {
     const line = lines[i].trim()
-
     if (!line) {
       i++
       continue
     }
 
-    // Markdown tables
     if (line.startsWith('|') && line.endsWith('|')) {
       const tableLines = []
-
       while (i < lines.length && lines[i].trim().startsWith('|')) {
         const cells = lines[i].trim().split('|').slice(1, -1).map(cell => cell.trim())
         const separator = cells.every(cell => /^:?-+:?$/.test(cell))
         if (!separator) tableLines.push(cells)
         i++
       }
-
       if (tableLines.length > 0) {
         const headers = tableLines[0]
         const rows = tableLines.slice(1)
-
         elements.push(
           <div key={`table-${i}`} className="my-4 overflow-x-auto rounded-xl border border-slate-200">
             <table className="w-full min-w-[400px] text-left text-sm">
@@ -118,7 +105,6 @@ function FormattedText({ value }) {
       continue
     }
 
-    // Headings
     if (/^#{1,3}\s/.test(line) || /^\*\*.*\*\*$/.test(line)) {
       const heading = line.replace(/^#{1,3}\s/, '').replace(/\*\*/g, '')
       elements.push(
@@ -130,15 +116,12 @@ function FormattedText({ value }) {
       continue
     }
 
-    // Bullet points
-    if (/^[-*]\s/.test(line)) {
+    if (/^[-\*]\s/.test(line)) {
       const items = []
-
-      while (i < lines.length && /^[-*]\s/.test(lines[i].trim())) {
-        items.push(lines[i].trim().replace(/^[-*]\s/, ''))
+      while (i < lines.length && /^[-\*]\s/.test(lines[i].trim())) {
+        items.push(lines[i].trim().replace(/^[-\*]\s/, ''))
         i++
       }
-
       elements.push(
         <ul key={`list-${i}`} className="my-3 space-y-2">
           {items.map((item, index) => (
@@ -152,7 +135,6 @@ function FormattedText({ value }) {
       continue
     }
 
-    // Normal paragraphs
     elements.push(
       <p key={i} className="mb-2 text-sm leading-6 text-slate-600">
         {line.replace(/\*\*/g, '')}
@@ -160,27 +142,21 @@ function FormattedText({ value }) {
     )
     i++
   }
-
   return <div>{elements}</div>
 }
 
-// Display returned database records in a table
 function DataPreview({ data }) {
   if (!data) return null
-
   const records = Array.isArray(data) ? data : [data]
   if (!records.length) {
     return <p className="py-4 text-center text-sm text-slate-500">No matching records found.</p>
   }
-
   const columns = [...new Set(records.flatMap(item =>
     item && typeof item === 'object' ? Object.keys(item) : []
   ))]
-
   if (!columns.length) {
     return <pre className="overflow-x-auto rounded-xl bg-slate-50 p-4 text-xs text-slate-600">{JSON.stringify(data, null, 2)}</pre>
   }
-
   return (
     <div className="overflow-x-auto rounded-xl border border-slate-200">
       <table className="w-full min-w-[400px] text-left text-xs">
@@ -209,7 +185,6 @@ function DataPreview({ data }) {
   )
 }
 
-// Metric card
 function MetricCard({ icon: Icon, label, value, color = 'indigo' }) {
   const colors = {
     indigo: 'bg-indigo-50 text-indigo-600',
@@ -218,7 +193,6 @@ function MetricCard({ icon: Icon, label, value, color = 'indigo' }) {
     amber: 'bg-amber-50 text-amber-600',
     violet: 'bg-violet-50 text-violet-600'
   }
-
   return (
     <div className="rounded-xl border border-slate-100 bg-slate-50/80 p-4">
       <div className={`mb-3 flex h-9 w-9 items-center justify-center rounded-lg ${colors[color]}`}>
@@ -254,6 +228,19 @@ export default function AIStudio() {
   const [sentimentBusy, setSentimentBusy] = useState(false)
 
   const [errors, setErrors] = useState({})
+
+  // Refs for scrolling to each AI Studio feature section.
+  const chatSectionRef = useRef(null)
+  const insightsSectionRef = useRef(null)
+  const searchSectionRef = useRef(null)
+  const reportsSectionRef = useRef(null)
+
+  const scrollToSection = (sectionRef) => {
+    sectionRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start'
+    })
+  }
 
   const errorMessage = (e) =>
     e.response?.data?.detail || e.message || 'Something went wrong. Please try again.'
@@ -387,24 +374,31 @@ export default function AIStudio() {
       {/* QUICK FEATURE SUMMARY */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          { icon: Bot, label: 'AI Assistant', detail: 'Ask questions' },
-          { icon: BarChart3, label: 'Business Insights', detail: 'Discover trends' },
-          { icon: Database, label: 'Data Search', detail: 'Find records' },
-          { icon: FileText, label: 'AI Reports', detail: 'Generate reports' }
-        ].map((item, index) => (
-          <div key={index} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+          { icon: Bot, label: 'AI Assistant', detail: 'Ask questions', target: chatSectionRef },
+          { icon: BarChart3, label: 'Business Insights', detail: 'Discover trends', target: insightsSectionRef },
+          { icon: Database, label: 'Data Search', detail: 'Find records', target: searchSectionRef },
+          { icon: FileText, label: 'AI Reports', detail: 'Generate reports', target: reportsSectionRef }
+        ].map((item) => (
+          <button
+            key={item.label}
+            type="button"
+            onClick={() => scrollToSection(item.target)}
+            className="group flex w-full items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md focus:outline-none focus:ring-4 focus:ring-indigo-100"
+            aria-label={`Go to ${item.label}`}
+          >
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 transition group-hover:bg-indigo-100">
               <item.icon size={19} />
             </div>
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-slate-800">{item.label}</p>
               <p className="mt-0.5 text-xs text-slate-500">{item.detail}</p>
             </div>
-          </div>
+          </button>
         ))}
       </div>
 
       {/* AI CHAT - FULL WIDTH */}
+      <div ref={chatSectionRef} id="ai-chat-assistant" className="scroll-mt-6">
       <Panel>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <SectionHeader
@@ -490,8 +484,10 @@ export default function AIStudio() {
         </form>
         <p className="mt-2 text-xs text-slate-400">AI responses may need verification against your original business records.</p>
       </Panel>
+      </div>
 
       {/* BUSINESS INSIGHTS */}
+      <div ref={insightsSectionRef} id="business-insights" className="scroll-mt-6">
       <Panel>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <SectionHeader
@@ -529,7 +525,6 @@ export default function AIStudio() {
                 const displayValue = typeof value === 'number' && key.toLowerCase().includes('revenue')
                   ? `₹${value.toLocaleString('en-IN')}`
                   : value
-
                 return (
                   <MetricCard
                     key={key}
@@ -558,11 +553,13 @@ export default function AIStudio() {
           </div>
         )}
       </Panel>
+      </div>
 
       {/* SEARCH AND REPORT */}
       <div className="grid gap-5 xl:grid-cols-2">
 
         {/* NATURAL LANGUAGE SEARCH */}
+        <div ref={searchSectionRef} id="natural-language-search" className="scroll-mt-6">
         <Panel>
           <SectionHeader
             icon={Search}
@@ -632,8 +629,10 @@ export default function AIStudio() {
             </div>
           )}
         </Panel>
+        </div>
 
         {/* REPORT GENERATION */}
+        <div ref={reportsSectionRef} id="ai-reports" className="scroll-mt-6">
         <Panel>
           <SectionHeader
             icon={FileText}
@@ -685,6 +684,7 @@ export default function AIStudio() {
             </div>
           )}
         </Panel>
+        </div>
       </div>
 
       {/* CUSTOMER SENTIMENT */}
@@ -770,7 +770,6 @@ export default function AIStudio() {
           <strong className="text-slate-700">AI usage note:</strong> AI-generated responses may contain inaccuracies. Verify important business decisions against the original database records. AI database tools are read-only; sentiment analysis saves the review text and its classification.
         </p>
       </div>
-
     </div>
   )
 }
